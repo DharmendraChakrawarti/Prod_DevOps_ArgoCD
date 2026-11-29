@@ -60,7 +60,8 @@ This repository includes a production-grade AWS infrastructure managed via Terra
 
 👉 **[Read the complete Documentation Directory in Documentation/README.md](Documentation/README.md)** for detailed setup, infrastructure, and deployment guides:
 - **[Terraform Setup Guide](Documentation/TERRAFORM_SETUP.md)**: VPC, EKS 1.35, RDS MySQL, ECR, IAM, S3 native lock remote state.
-- **[Monitoring & ArgoCD Guide](Documentation/MONITORING_AND_ARGOCD_SETUP.md)**: Prometheus, Grafana, Alertmanager, and ArgoCD setup.
+- **[Monitoring Setup Guide](Documentation/MONITORING_SETUP.md)**: Prometheus, Grafana, Alertmanager, and DC Music application dashboard.
+- **[ArgoCD GitOps Guide](Documentation/ARGOCD_SETUP.md)**: Declarative Continuous Delivery, CI/CD separation, and automated self-healing.
 - **[Project Flow Guide](Documentation/PROJECT_FLOW.md)**: End-to-end architecture, network topology, and sequence diagrams.
 - **[Jenkins Implementation](Documentation/jenkins_implementation.md)**: CI/CD pipelines for infra (`Jenkinsfile.infra`), teardown (`Jenkinsfile.infra.delete`), and application deploy (`Jenkinsfile`).
 

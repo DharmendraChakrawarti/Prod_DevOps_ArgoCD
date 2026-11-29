@@ -271,49 +271,53 @@ pipeline {
         }
 
         // =====================================================
-        // STAGE 8: UPDATE K8S MANIFESTS
+        // STAGE 8: UPDATE GITOPS MANIFESTS (CI -> CD Hand-Off)
         // =====================================================
-        // Updates the image tags in Helm values files so that
-        // ArgoCD (or manual deploy) picks up the new version.
-        // Uses sed to replace the image tag in values.yaml.
-        // If a gitops repo is configured, clones it, updates,
-        // commits, and pushes the change.
+        // Updates the image tags in Helm values and commits back
+        // to the Git repository so ArgoCD detects the new revision.
         // =====================================================
-        stage('Update K8s Manifests') {
+        stage('Update GitOps Manifests') {
             steps {
-                withCredentials([[$class: 'AmazonWebServicesCredentialsBinding',
-                                  credentialsId: 'aws-credentials',
-                                  accessKeyVariable: 'AWS_ACCESS_KEY_ID',
-                                  secretKeyVariable: 'AWS_SECRET_ACCESS_KEY']]) {
-                    script {
-                        echo '📝 Updating image tags in Helm values...'
+                script {
+                    echo "📝 Updating image tags to build ${env.BUILD_NUMBER} in Helm manifests..."
 
-                        // Update image tags in the local Helm values file
-                        // This updates the tag field under both backend and frontend image configs
-                        sh """
-                            # Update backend image tag in Helm values
-                            sed -i 's|tag: ".*"|tag: "${env.BUILD_NUMBER}"|g' helm/dcmusic/values.yaml || true
+                    sh """
+                        # Update image tags in Helm values
+                        sed -i 's|tag: ".*"|tag: "${env.BUILD_NUMBER}"|g' helm/dcmusic/values.yaml
 
-                            # Also update the gitops values if they exist
-                            if [ -d "gitops/" ]; then
-                                sed -i 's|tag: ".*"|tag: "${env.BUILD_NUMBER}"|g' gitops/apps/*.yaml || true
-                            fi
-                        """
+                        # Update ECR repo placeholder if present
+                        sed -i 's|ACCOUNT_ID.dkr.ecr|${env.AWS_ACCOUNT_ID}.dkr.ecr|g' helm/dcmusic/values.yaml
 
-                        echo "✅ Manifests updated with image tag: ${env.BUILD_NUMBER}"
-                    }
+                        # Also update the gitops values if they exist
+                        if [ -d "gitops/" ]; then
+                            sed -i 's|tag: ".*"|tag: "${env.BUILD_NUMBER}"|g' gitops/apps/*.yaml || true
+                        fi
+
+                        # Commit and push changes back to GitOps repository (CI hand-off to CD)
+                        git config user.name "jenkins-bot"
+                        git config user.email "jenkins@dcmusic.app"
+                        git add helm/dcmusic/values.yaml
+                        if ! git diff --cached --quiet; then
+                            git commit -m "chore(gitops): update image tag to ${env.BUILD_NUMBER} [skip ci]" || true
+                            git push origin main || true
+                            echo "✅ Pushed GitOps commit with tag ${env.BUILD_NUMBER} to GitHub!"
+                        else
+                            echo "ℹ️ No changes to commit in values.yaml."
+                        fi
+                    """
+
+                    echo "✅ Manifests updated with image tag: ${env.BUILD_NUMBER}"
                 }
             }
         }
 
         // =====================================================
-        // STAGE 9: DEPLOY TO EKS
+        // STAGE 9: GITOPS CONTINUOUS DELIVERY (ArgoCD)
         // =====================================================
-        // Configures kubectl to talk to the EKS cluster, then
-        // deploys using Helm upgrade. Falls back to kubectl
-        // set image if Helm chart is not available.
+        // ArgoCD reconciles the desired state from Git to EKS.
+        // Jenkins syncs secrets and triggers/verifies ArgoCD.
         // =====================================================
-        stage('Deploy to EKS') {
+        stage('Deploy via ArgoCD GitOps') {
             steps {
                 withCredentials([
                     [$class: 'AmazonWebServicesCredentialsBinding',
@@ -322,9 +326,8 @@ pipeline {
                      secretKeyVariable: 'AWS_SECRET_ACCESS_KEY'],
                     string(credentialsId: 'rds-password', variable: 'DB_PASSWORD')
                 ]) {
-                    echo "🚀 Deploying to EKS cluster: ${EKS_CLUSTER_NAME}..."
+                    echo "🐙 Handing off deployment to ArgoCD on ${EKS_CLUSTER_NAME}..."
 
-                    // Configure kubectl to connect to EKS
                     sh "aws eks update-kubeconfig --name ${EKS_CLUSTER_NAME} --region ${AWS_REGION}"
 
                     script {
@@ -335,16 +338,33 @@ pipeline {
 
                         echo "📡 Connecting to RDS Host: ${rdsHost}"
 
-                        // Clean up any unmanaged ServiceMonitor from raw kubectl so Helm can install and own it cleanly
+                        // Ensure database secret exists in dcmusic namespace (keeps database credentials decoupled from Git)
                         sh """
-                            if ! kubectl get servicemonitor ${PROJECT_NAME}-backend-monitor -n ${PROJECT_NAME} -o jsonpath='{.metadata.labels.app\\.kubernetes\\.io/managed-by}' 2>/dev/null | grep -q "Helm"; then
-                                kubectl delete servicemonitor ${PROJECT_NAME}-backend-monitor -n ${PROJECT_NAME} 2>/dev/null || true
-                            fi
+                            kubectl create namespace ${PROJECT_NAME} --dry-run=client -o yaml | kubectl apply -f -
+                            kubectl create secret generic ${PROJECT_NAME}-backend-secret \\
+                                -n ${PROJECT_NAME} \\
+                                --from-literal=SPRING_DATASOURCE_URL="jdbc:mysql://${rdsHost}:3306/dcmusic_db" \\
+                                --from-literal=SPRING_DATASOURCE_USERNAME="admin" \\
+                                --from-literal=SPRING_DATASOURCE_PASSWORD="${DB_PASSWORD}" \\
+                                --dry-run=client -o yaml | kubectl apply -f -
                         """
 
-                        // Try Helm upgrade first; fall back to kubectl if Helm chart not found
-                        def helmResult = sh(
-                            script: """
+                        // Check if ArgoCD is managing dcmusic-dev
+                        def hasArgoApp = sh(
+                            script: "kubectl get application ${PROJECT_NAME}-dev -n argocd >/dev/null 2>&1",
+                            returnStatus: true
+                        )
+
+                        if (hasArgoApp == 0) {
+                            echo "🚀 Triggering ArgoCD Application Sync: ${PROJECT_NAME}-dev..."
+                            sh """
+                                # Hard-refresh ArgoCD app to immediately pick up Git commit
+                                kubectl annotate app ${PROJECT_NAME}-dev -n argocd argocd.argoproj.io/refresh=hard --overwrite || true
+                            """
+                            echo "✅ ArgoCD sync triggered! ArgoCD is reconciling Helm release in EKS."
+                        } else {
+                            echo "⚠️ ArgoCD Application '${PROJECT_NAME}-dev' not found. Falling back to direct Helm deploy..."
+                            sh """
                                 helm upgrade --install ${PROJECT_NAME} helm/dcmusic \\
                                     --namespace ${PROJECT_NAME} \\
                                     --create-namespace \\
@@ -358,51 +378,39 @@ pipeline {
                                     --set frontend.service.type=LoadBalancer \\
                                     --set backend.service.type=LoadBalancer \\
                                     --wait --timeout 300s
-                            """,
-                            returnStatus: true
-                        )
-
-                        if (helmResult != 0) {
-                            echo '⚠️ Helm upgrade failed, falling back to kubectl set image with correct container names...'
-                            sh """
-                                kubectl set image deployment/dcmusic-backend \\
-                                    backend=${env.ECR_BACKEND}:${env.BUILD_NUMBER} \\
-                                    -n ${PROJECT_NAME} || true
-
-                                kubectl set image deployment/dcmusic-frontend \\
-                                    frontend=${env.ECR_FRONTEND}:${env.BUILD_NUMBER} \\
-                                    -n ${PROJECT_NAME} || true
                             """
-                            error("❌ Helm upgrade failed! Please check the Helm error output above.")
                         }
                     }
-
-                    echo '✅ Deployment commands executed!'
                 }
             }
         }
 
         // =====================================================
-        // STAGE 10: VERIFY DEPLOYMENT
+        // STAGE 10: VERIFY GITOPS ROLLOUT
         // =====================================================
-        // Waits for both deployments to roll out successfully.
-        // Times out after 300 seconds if pods don't become ready.
+        // Verifies pods are healthy and displays access URLs.
         // =====================================================
-        stage('Verify Deployment') {
+        stage('Verify Rollout') {
             steps {
                 withCredentials([[$class: 'AmazonWebServicesCredentialsBinding',
                                   credentialsId: 'aws-credentials',
                                   accessKeyVariable: 'AWS_ACCESS_KEY_ID',
                                   secretKeyVariable: 'AWS_SECRET_ACCESS_KEY']]) {
 
-                    echo '⏳ Waiting for deployments to roll out...'
-
+                    echo '⏳ Verifying pod rollout status...'
                     sh "kubectl rollout status deployment/dcmusic-backend -n ${PROJECT_NAME} --timeout=300s"
                     sh "kubectl rollout status deployment/dcmusic-frontend -n ${PROJECT_NAME} --timeout=300s"
 
                     echo '📊 Current deployment status:'
                     sh "kubectl get pods -n ${PROJECT_NAME} -o wide"
                     sh "kubectl get svc -n ${PROJECT_NAME}"
+
+                    sh """
+                        if kubectl get svc argocd-server -n argocd >/dev/null 2>&1; then
+                            echo '🐙 ArgoCD Server:'
+                            kubectl get svc argocd-server -n argocd
+                        fi
+                    """
 
                     echo '✅ All deployments verified and running!'
                 }

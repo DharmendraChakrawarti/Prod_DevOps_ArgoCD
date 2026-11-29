@@ -66,7 +66,8 @@ Prod_DevOps/
 │
 ├── Documentation/               ← Project documentation
 │   ├── README.md                ← Documentation Index
-│   ├── MONITORING_AND_ARGOCD_SETUP.md ← Prometheus, Grafana, ArgoCD setup
+│   ├── MONITORING_SETUP.md          ← Prometheus, Grafana, Alertmanager observability guide
+│   ├── ARGOCD_SETUP.md              ← ArgoCD GitOps Continuous Delivery & CI/CD separation
 │   ├── TERRAFORM_SETUP.md       ← EKS K8s 1.35 & Terraform docs
 │   ├── PROJECT_FLOW.md          ← ⬅ THIS FILE
 │   ├── project_implementation.md← K8s, Docker & Helm implementation

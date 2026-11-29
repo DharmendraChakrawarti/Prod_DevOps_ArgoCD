@@ -858,7 +858,7 @@ kubectl get svc prometheus-grafana -n monitoring
 kubectl get svc argocd-server -n argocd
 ```
 
-*(Note: For complete setup steps on Monitoring and ArgoCD, refer directly to [Documentation/MONITORING_AND_ARGOCD_SETUP.md](file:///home/dc/Desktop/Prod_DevOps/Documentation/MONITORING_AND_ARGOCD_SETUP.md).)*
+*(Note: For complete setup steps on Monitoring, refer to [Documentation/MONITORING_SETUP.md](file:///home/dc/Desktop/Prod_DevOps/Documentation/MONITORING_SETUP.md), and for ArgoCD GitOps, refer to [Documentation/ARGOCD_SETUP.md](file:///home/dc/Desktop/Prod_DevOps/Documentation/ARGOCD_SETUP.md).)*
   --set vpcId=$VPC_ID
 
 # Step 5: Verify ALB controller is running

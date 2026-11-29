@@ -255,6 +255,29 @@ pipeline {
                 }
             }
         }
+
+        // =====================================================
+        // STAGE 10: DEPLOY ARGOCD GITOPS STACK
+        // =====================================================
+        // Automatically deploys ArgoCD, patches LoadBalancer service,
+        // and registers the dcmusic-dev GitOps Application CRD.
+        // =====================================================
+        stage('Deploy ArgoCD GitOps Stack') {
+            steps {
+                withCredentials([[$class: 'AmazonWebServicesCredentialsBinding',
+                                  credentialsId: 'aws-credentials',
+                                  accessKeyVariable: 'AWS_ACCESS_KEY_ID',
+                                  secretKeyVariable: 'AWS_SECRET_ACCESS_KEY']]) {
+
+                    echo '🐙 Deploying ArgoCD GitOps Engine to EKS...'
+                    sh "aws eks update-kubeconfig --name ${EKS_CLUSTER_NAME} --region ${AWS_REGION}"
+                    sh "chmod +x gitops/argocd/install.sh && bash gitops/argocd/install.sh"
+
+                    echo '📋 Registering dcmusic-dev Application CRD in ArgoCD...'
+                    sh "kubectl apply -f gitops/apps/dcmusic-dev.yaml || true"
+                }
+            }
+        }
     }
 
     // ---------------------------------------------------------
