@@ -77,7 +77,7 @@ backend:
       size: 5Gi
 
   pdb:
-    enabled: true
+    enabled: false
     minAvailable: 1
 
   securityContext:
@@ -132,7 +132,7 @@ frontend:
     VITE_API_URL: "http://dcmusic-backend.dcmusic.svc.cluster.local:8080"
 
   pdb:
-    enabled: true
+    enabled: false
     minAvailable: 1
 
 # -- Ingress ------------------------------------------------

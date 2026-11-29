@@ -409,6 +409,13 @@ pipeline {
                                   secretKeyVariable: 'AWS_SECRET_ACCESS_KEY']]) {
 
                     echo '⏳ Verifying pod rollout status...'
+
+                    // Clean up any legacy PodDisruptionBudget and stuck Terminating pods
+                    sh """
+                        kubectl delete pdb -n ${PROJECT_NAME} --all 2>/dev/null || true
+                        kubectl get pods -n ${PROJECT_NAME} --no-headers 2>/dev/null | grep Terminating | awk '{print \$1}' | xargs -r kubectl delete pod -n ${PROJECT_NAME} --force --grace-period=0 2>/dev/null || true
+                    """
+
                     sh "kubectl rollout status deployment -l app.kubernetes.io/component=backend -n ${PROJECT_NAME} --timeout=300s"
                     sh "kubectl rollout status deployment -l app.kubernetes.io/component=frontend -n ${PROJECT_NAME} --timeout=300s"
 

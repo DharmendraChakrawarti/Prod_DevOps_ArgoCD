@@ -22,6 +22,7 @@ spec:
         {{- include "dcmusic.frontend.selectorLabels" . | nindent 8 }}
     spec:
       serviceAccountName: {{ include "dcmusic.serviceAccountName" . }}
+      terminationGracePeriodSeconds: 10
       containers:
         - name: frontend
           image: "{{ .Values.frontend.image.repository }}:{{ .Values.frontend.image.tag }}"

@@ -22,6 +22,7 @@ spec:
         {{- include "dcmusic.backend.selectorLabels" . | nindent 8 }}
     spec:
       serviceAccountName: {{ include "dcmusic.serviceAccountName" . }}
+      terminationGracePeriodSeconds: 15
       securityContext:
         runAsNonRoot: {{ .Values.backend.securityContext.runAsNonRoot }}
         fsGroup: {{ .Values.backend.securityContext.fsGroup | default 1001 }}

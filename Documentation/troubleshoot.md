@@ -491,3 +491,25 @@ This document catalogs every technical problem, root cause, error message, and r
      kubectl rollout status deployment -l app.kubernetes.io/component=backend -n ${PROJECT_NAME} --timeout=300s
      kubectl rollout status deployment -l app.kubernetes.io/component=frontend -n ${PROJECT_NAME} --timeout=300s
      ```
+
+---
+
+### Issue 27: Deployment Rollout Timeout ("1 old replicas are pending termination...")
+
+- **Symptoms / Error Message**:
+  ```text
+  + kubectl rollout status deployment -l app.kubernetes.io/component=backend -n dcmusic --timeout=300s
+  Waiting for deployment "dcmusic-dev-backend" rollout to finish: 1 old replicas are pending termination...
+  Waiting for deployment "dcmusic-dev-backend" rollout to finish: 1 old replicas are pending termination...
+  error: timed out waiting for the condition
+  ```
+- **Root Cause**:
+  1. An old pod (e.g. from an earlier `InvalidImageName` failure) remained stuck in the `Terminating` state, preventing `kubectl rollout status` from completing.
+  2. A `PodDisruptionBudget` with `minAvailable: 1` was configured on a single-replica (`replicaCount: 1`) deployment. Kubernetes blocks voluntary evictions/terminations when `minAvailable` equals total replicas.
+- **Resolution**:
+  1. In `helm/dcmusic/values.yaml`, disabled the PDB (`pdb.enabled: false`) for 1-replica setups.
+  2. In `helm/dcmusic/templates/backend-deployment.yaml`, set `terminationGracePeriodSeconds: 15`.
+  3. In `Jenkinsfile` Stage 10, automatically purged any stuck terminating pods prior to rollout status checks:
+     ```bash
+     kubectl get pods -n dcmusic --no-headers | grep Terminating | awk '{print $1}' | xargs -r kubectl delete pod -n dcmusic --force --grace-period=0
+     ```
