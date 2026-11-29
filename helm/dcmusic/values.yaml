@@ -18,7 +18,7 @@ backend:
   replicaCount: 1
 
   image:
-    repository: ACCOUNT_ID.dkr.ecr.ap-south-1.amazonaws.com/dcmusic-backend
+    repository: 328159054985.dkr.ecr.ap-south-1.amazonaws.com/dcmusic-backend
     tag: latest
     pullPolicy: IfNotPresent
 
@@ -90,7 +90,7 @@ frontend:
   replicaCount: 2
 
   image:
-    repository: ACCOUNT_ID.dkr.ecr.ap-south-1.amazonaws.com/dcmusic-frontend
+    repository: 328159054985.dkr.ecr.ap-south-1.amazonaws.com/dcmusic-frontend
     tag: latest
     pullPolicy: IfNotPresent
 

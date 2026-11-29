@@ -470,3 +470,24 @@ This document catalogs every technical problem, root cause, error message, and r
   ```bash
   kubectl apply -n argocd --server-side --force-conflicts -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
   ```
+
+---
+
+### Issue 26: ArgoCD Pod InvalidImageName & Deployment Name Mismatch
+
+- **Symptoms / Error Message**:
+  1. Pod status shows `InvalidImageName` with reason: `Image: ACCOUNT_ID.dkr.ecr.ap-south-1.amazonaws.com/dcmusic-backend:latest`.
+  2. Jenkins verification stage fails with `Error from server (NotFound): deployments.apps "dcmusic-backend" not found`.
+- **Root Cause**:
+  1. **InvalidImageName**: The GitOps repository contained literal `ACCOUNT_ID` placeholders in `helm/dcmusic/values.yaml`. When ArgoCD rendered the Helm chart directly from Git, Kubernetes rejected the literal string `ACCOUNT_ID` as an invalid hostname.
+  2. **Deployment Name Mismatch**: ArgoCD deploys the Helm chart with release name `dcmusic-dev` (from `metadata.name` in `dcmusic-dev.yaml`). Helm prepends the release name to create deployments `dcmusic-dev-backend` and `dcmusic-dev-frontend`. Jenkins was checking for `dcmusic-backend`.
+  3. **Secret Name**: Spring Boot pods expected secret `dcmusic-dev-backend-secret`.
+- **Resolution**:
+  1. In `helm/dcmusic/values.yaml` and `gitops/apps/*.yaml`, replaced `ACCOUNT_ID` with the actual AWS Account ID (`328159054985`).
+  2. In `Jenkinsfile` Stage 9, patched the ArgoCD application parameters dynamically with `${env.ECR_BACKEND}` and `${env.BUILD_NUMBER}`.
+  3. Created database secrets for both release names (`dcmusic-backend-secret` and `dcmusic-dev-backend-secret`).
+  4. Updated `kubectl rollout status` in `Jenkinsfile` Stage 10 to use label selectors:
+     ```bash
+     kubectl rollout status deployment -l app.kubernetes.io/component=backend -n ${PROJECT_NAME} --timeout=300s
+     kubectl rollout status deployment -l app.kubernetes.io/component=frontend -n ${PROJECT_NAME} --timeout=300s
+     ```

@@ -26,6 +26,11 @@ spec:
       valueFiles:
         - values.yaml
         - values-dev.yaml
+      parameters:
+        - name: "backend.image.repository"
+          value: "328159054985.dkr.ecr.ap-south-1.amazonaws.com/dcmusic-backend"
+        - name: "frontend.image.repository"
+          value: "328159054985.dkr.ecr.ap-south-1.amazonaws.com/dcmusic-frontend"
 
   destination:
     server: https://kubernetes.default.svc

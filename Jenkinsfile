@@ -338,10 +338,18 @@ pipeline {
 
                         echo "📡 Connecting to RDS Host: ${rdsHost}"
 
-                        // Ensure database secret exists in dcmusic namespace (keeps database credentials decoupled from Git)
+                        // Ensure database secret exists in dcmusic namespace for both release names (dcmusic & dcmusic-dev)
                         sh """
                             kubectl create namespace ${PROJECT_NAME} --dry-run=client -o yaml | kubectl apply -f -
+
                             kubectl create secret generic ${PROJECT_NAME}-backend-secret \\
+                                -n ${PROJECT_NAME} \\
+                                --from-literal=SPRING_DATASOURCE_URL="jdbc:mysql://${rdsHost}:3306/dcmusic_db" \\
+                                --from-literal=SPRING_DATASOURCE_USERNAME="admin" \\
+                                --from-literal=SPRING_DATASOURCE_PASSWORD="${DB_PASSWORD}" \\
+                                --dry-run=client -o yaml | kubectl apply -f -
+
+                            kubectl create secret generic ${PROJECT_NAME}-dev-backend-secret \\
                                 -n ${PROJECT_NAME} \\
                                 --from-literal=SPRING_DATASOURCE_URL="jdbc:mysql://${rdsHost}:3306/dcmusic_db" \\
                                 --from-literal=SPRING_DATASOURCE_USERNAME="admin" \\
@@ -356,9 +364,12 @@ pipeline {
                         )
 
                         if (hasArgoApp == 0) {
-                            echo "🚀 Triggering ArgoCD Application Sync: ${PROJECT_NAME}-dev..."
+                            echo "🚀 Triggering ArgoCD GitOps Sync for ${PROJECT_NAME}-dev with build tag: ${env.BUILD_NUMBER}..."
                             sh """
-                                # Hard-refresh ArgoCD app to immediately pick up Git commit
+                                # Patch ArgoCD app with exact ECR image repositories and build number tag
+                                kubectl patch app ${PROJECT_NAME}-dev -n argocd --type merge -p '{"spec":{"source":{"helm":{"parameters":[{"name":"backend.image.repository","value":"${env.ECR_BACKEND}"},{"name":"backend.image.tag","value":"${env.BUILD_NUMBER}"},{"name":"frontend.image.repository","value":"${env.ECR_FRONTEND}"},{"name":"frontend.image.tag","value":"${env.BUILD_NUMBER}"}]}}}}'
+
+                                # Hard-refresh ArgoCD app to immediately reconcile
                                 kubectl annotate app ${PROJECT_NAME}-dev -n argocd argocd.argoproj.io/refresh=hard --overwrite || true
                             """
                             echo "✅ ArgoCD sync triggered! ArgoCD is reconciling Helm release in EKS."
@@ -398,8 +409,8 @@ pipeline {
                                   secretKeyVariable: 'AWS_SECRET_ACCESS_KEY']]) {
 
                     echo '⏳ Verifying pod rollout status...'
-                    sh "kubectl rollout status deployment/dcmusic-backend -n ${PROJECT_NAME} --timeout=300s"
-                    sh "kubectl rollout status deployment/dcmusic-frontend -n ${PROJECT_NAME} --timeout=300s"
+                    sh "kubectl rollout status deployment -l app.kubernetes.io/component=backend -n ${PROJECT_NAME} --timeout=300s"
+                    sh "kubectl rollout status deployment -l app.kubernetes.io/component=frontend -n ${PROJECT_NAME} --timeout=300s"
 
                     echo '📊 Current deployment status:'
                     sh "kubectl get pods -n ${PROJECT_NAME} -o wide"
