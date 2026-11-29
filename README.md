@@ -38,14 +38,21 @@ Automated Infrastructure as Code (IaC) pipeline provisioning multi-AZ VPC, EKS 1
 
 ---
 
-### 4. 🐙 ArgoCD GitOps Continuous Delivery Engine
+### 4. 🧹 Jenkins Infrastructure Teardown Pipeline (`dcmusic-infra-delete`)
+Automated safe teardown pipeline with interactive confirmation, pre-destroy cleanup releasing Kubernetes LoadBalancers/ELBs, force-detaching ENIs, and executing graceful `terraform destroy`.
+
+![Jenkins Infrastructure Teardown Pipeline](docs/images/jenkins-infra-delete-pipeline.png)
+
+---
+
+### 5. 🐙 ArgoCD GitOps Continuous Delivery Engine
 ArgoCD continuously reconciles Helm charts from GitHub to the EKS cluster with zero-downtime rolling updates, automated drift detection, and self-healing.
 
 ![ArgoCD GitOps Dashboard](docs/images/argocd-dashboard.png)
 
 ---
 
-### 5. 📊 Prometheus & Grafana Observability Dashboard
+### 6. 📊 Prometheus & Grafana Observability Dashboard
 Custom multi-panel monitoring dashboard tracking the 4 Golden Signals (HTTP Request Rate, P50/P95/P99 Latencies, 5xx Error Rates), JVM Heap Memory, and HikariCP connection pools.
 
 ![Grafana Observability Dashboard](docs/images/grafana-dashboard.png)
