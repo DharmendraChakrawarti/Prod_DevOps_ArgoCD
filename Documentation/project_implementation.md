@@ -35,7 +35,7 @@
 |------|----------------|---------|--------------------------------|
 | **AWS CLI** | v2.x | AWS API access | See below |
 | **Terraform** | >= 1.5.0 | Infrastructure as Code | See below |
-| **kubectl** | v1.29+ | Kubernetes cluster management | See below |
+| **kubectl** | v1.30+ | Kubernetes cluster management | See below |
 | **Helm** | v3.x | Kubernetes package manager | See below |
 | **Docker** | 20.x+ | Container builds | See below |
 | **Git** | 2.x+ | Version control | `sudo apt install git` |
@@ -75,7 +75,7 @@ terraform -version
 curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
 sudo install -o root -g root -m 0755 kubectl /usr/local/bin/kubectl
 kubectl version --client
-# Expected: Client Version: v1.29+
+# Expected: Client Version: v1.30+
 
 # ============================================================
 # Helm 3
@@ -302,7 +302,7 @@ make dev-down
 |---|---|---|
 | **vpc** | VPC, 2 public subnets, 2 private subnets, IGW, NAT Gateway, route tables | \$32/mo (NAT GW) |
 | **iam** | EKS Cluster IAM role, Node Group IAM role | Free |
-| **eks** | EKS cluster (v1.29), managed node group (2× t3.small), add-ons, OIDC provider, LB controller role | \$73/mo (control plane) + \$33/mo (nodes) |
+| **eks** | EKS cluster (v1.35), managed node group (2× t3.small AL2023), add-ons, OIDC provider, LB controller role | \$73/mo (control plane) + \$33/mo (nodes) |
 | **ecr** | 2 ECR repositories (backend + frontend) | ~\$0 |
 | **rds** | MySQL 8.0 (db.t3.micro), encrypted, 7-day backups | Free (12 months) |
 | **security** | EKS cluster SG, node SG, RDS SG | Free |
@@ -328,7 +328,7 @@ aws_region          = "ap-south-1"
 project_name        = "dcmusic"
 environment         = "dev"
 cluster_name        = "dcmusic-eks"
-kubernetes_version  = "1.29"
+kubernetes_version  = "1.35"
 node_instance_types = ["t3.small"]   # t2.micro too small for EKS
 node_desired_size   = 2
 node_min_size       = 1
@@ -397,8 +397,8 @@ aws eks update-kubeconfig --name dcmusic-eks --region ap-south-1
 kubectl get nodes
 # Expected output (2 nodes, STATUS: Ready):
 # NAME                                          STATUS   ROLES    AGE   VERSION
-# ip-10-0-10-xx.ap-south-1.compute.internal     Ready    <none>   5m    v1.29.x
-# ip-10-0-11-xx.ap-south-1.compute.internal     Ready    <none>   5m    v1.29.x
+# ip-10-0-10-xx.ap-south-1.compute.internal     Ready    <none>   5m    v1.35.x
+# ip-10-0-11-xx.ap-south-1.compute.internal     Ready    <none>   5m    v1.35.x
 
 # Check system pods
 kubectl get pods -n kube-system
@@ -670,7 +670,7 @@ First, update the ArgoCD application manifest with your Git repo URL:
 # Edit the ArgoCD application manifest
 nano gitops/apps/dcmusic-dev.yaml
 # Change spec.source.repoURL to YOUR GitHub repository URL
-# e.g., https://github.com/YOUR_USERNAME/Prod_DevOps.git
+# e.g., https://github.com/DharmendraChakrawarti/Prod_DevOps_ArgoCD.git
 ```
 
 Then apply:
@@ -871,7 +871,7 @@ sudo -u jenkins trivy --version
 3. Type: **Pipeline**
 4. Pipeline Definition: **Pipeline script from SCM**
    - SCM: **Git**
-   - Repository URL: `https://github.com/YOUR_USERNAME/Prod_DevOps.git`
+   - Repository URL: `https://github.com/DharmendraChakrawarti/Prod_DevOps_ArgoCD.git`
    - Branch: `*/main`
    - Script Path: `Jenkinsfile`
 5. Build Triggers: Check **"GitHub hook trigger for GITScm polling"**

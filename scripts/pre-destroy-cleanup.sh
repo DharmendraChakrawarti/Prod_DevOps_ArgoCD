@@ -29,9 +29,10 @@ if aws eks describe-cluster --name "$CLUSTER_NAME" --region "$REGION" >/dev/null
     echo "🔧 Connecting to EKS cluster via kubeconfig..."
     aws eks update-kubeconfig --name "$CLUSTER_NAME" --region "$REGION" || true
 
-    echo "🗑️ Deleting Kubernetes LoadBalancer services in ${PROJECT_NAME} & monitoring..."
+    echo "🗑️ Deleting Kubernetes LoadBalancer services in ${PROJECT_NAME}, monitoring & argocd..."
     kubectl delete svc -n "${PROJECT_NAME}" --all --timeout=60s 2>/dev/null || true
     kubectl delete svc -n monitoring --all --timeout=60s 2>/dev/null || true
+    kubectl delete svc -n argocd --all --timeout=60s 2>/dev/null || true
 
     echo "⏳ Waiting 25s for AWS to de-register Load Balancer ENIs..."
     sleep 25

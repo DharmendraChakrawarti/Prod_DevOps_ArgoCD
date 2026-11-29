@@ -312,7 +312,7 @@ Create 3 security groups in `dcmusic-dev-vpc`.
 2. Click **Add cluster** → **Create**.
 3. **Step 1: Configure cluster**:
    - **Name**: `dcmusic-eks` ⚠️ *(Exact name required)*
-   - **Kubernetes version**: `1.29` (or `1.30`)
+   - **Kubernetes version**: `1.35`
    - **Cluster service role**: Select `dcmusic-dev-eks-cluster-role`
    - Click **Next**.
 4. **Step 2: Specify networking**:
@@ -343,7 +343,7 @@ Once the cluster is **Active**:
    - **Node IAM Role**: Select `dcmusic-dev-eks-nodes-role`
    - Click **Next**.
 4. **Step 2: Set compute and scaling configuration**:
-   - **AMI type**: `Amazon Linux 2 (AL2_x86_64)`
+   - **AMI type**: `Amazon Linux 2023 (AL2023_x86_64_STANDARD)`
    - **Capacity type**: `On-Demand`
    - **Instance types**: Select `t3.small` (Remove any default like `t3.medium` if you want lowest cost)
    - **Disk size**: `20` GiB
@@ -379,8 +379,8 @@ kubectl get nodes
 Expected output:
 ```text
 NAME                                         STATUS   ROLES    AGE   VERSION
-ip-10-0-10-xxx.ap-south-1.compute.internal   Ready    <none>   3m    v1.29.x
-ip-10-0-11-yyy.ap-south-1.compute.internal   Ready    <none>   3m    v1.29.x
+ip-10-0-10-xxx.ap-south-1.compute.internal   Ready    <none>   3m    v1.35.x
+ip-10-0-11-yyy.ap-south-1.compute.internal   Ready    <none>   3m    v1.35.x
 ```
 
 ### 8.3 Verify Core Add-ons

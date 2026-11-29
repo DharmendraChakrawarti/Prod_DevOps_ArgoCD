@@ -25,6 +25,7 @@ flowchart TD
         SVC1["Service: dcmusic-backend (LoadBalancer)"]
         SVC2["Service: dcmusic-frontend (LoadBalancer)"]
         SVC3["Service: prometheus-grafana (LoadBalancer)"]
+        SVC4["Service: argocd-server (LoadBalancer)"]
     end
 
     subgraph AWS["AWS Cloud Provider (Auto-Created)"]
@@ -39,7 +40,7 @@ flowchart TD
         TFSTATE["terraform.tfstate (Does NOT track k8s-elb resources)"]
     end
 
-    SVC1 & SVC2 & SVC3 -->|Creates| ELB
+    SVC1 & SVC2 & SVC3 & SVC4 -->|Creates| ELB
     ELB -->|Creates| SG & ENI
     ENI -->|Attaches to| SUBNET
     SG -->|Belongs to| VPC

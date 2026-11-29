@@ -531,7 +531,7 @@ sudo install -o root -g root -m 0755 kubectl /usr/local/bin/kubectl
 
 # Verify
 sudo -u jenkins kubectl version --client
-# Expected: Client Version: v1.29.x (or newer)
+# Expected: Client Version: v1.35.x (or newer)
 ```
 
 ### 8.5 — Helm 3
@@ -651,7 +651,7 @@ cd /home/dc/Desktop/Prod_DevOps
 
 # Initialize git if not already done
 git init
-git remote add origin https://github.com/<YOUR_USERNAME>/Prod_DevOps.git
+git remote add origin https://github.com/DharmendraChakrawarti/Prod_DevOps_ArgoCD.git
 
 # Add all files and push
 git add .
@@ -690,7 +690,7 @@ On the configuration page, fill in these sections:
 |---|---|
 | **Definition** | `Pipeline script from SCM` |
 | **SCM** | `Git` |
-| **Repository URL** | `https://github.com/<YOUR_USERNAME>/Prod_DevOps.git` |
+| **Repository URL** | `https://github.com/DharmendraChakrawarti/Prod_DevOps_ArgoCD.git` |
 | **Credentials** | Leave blank (public repo) or select GitHub credentials |
 | **Branch Specifier** | `*/main` |
 | **Script Path** | `Jenkinsfile.infra` ⚠️ *Not `Jenkinsfile`!* |
@@ -823,8 +823,8 @@ aws eks update-kubeconfig --name dcmusic-eks --region ap-south-1
 kubectl get nodes
 # Expected:
 # NAME                                    STATUS   ROLES    AGE   VERSION
-# ip-10-0-10-xx.ap-south-1.compute...     Ready    <none>   5m    v1.29.x
-# ip-10-0-11-xx.ap-south-1.compute...     Ready    <none>   5m    v1.29.x
+# ip-10-0-10-xx.ap-south-1.compute...     Ready    <none>   5m    v1.35.x
+# ip-10-0-11-xx.ap-south-1.compute...     Ready    <none>   5m    v1.35.x
 
 # Step 3: Check cluster info
 kubectl cluster-info
@@ -945,7 +945,7 @@ git push origin main
 |---|---|
 | **Definition** | `Pipeline script from SCM` |
 | **SCM** | `Git` |
-| **Repository URL** | `https://github.com/<YOUR_USERNAME>/Prod_DevOps.git` |
+| **Repository URL** | `https://github.com/DharmendraChakrawarti/Prod_DevOps_ArgoCD.git` |
 | **Branch Specifier** | `*/main` |
 | **Script Path** | `Jenkinsfile` ⚠️ *Not `Jenkinsfile.infra`!* |
 
