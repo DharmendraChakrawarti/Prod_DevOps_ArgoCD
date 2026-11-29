@@ -15,7 +15,7 @@
 
 ---
 
-## 📸 Platform Screenshots
+## 📸 Platform & Pipeline Screenshots
 
 ### 1. 🎵 DC Music Web Application (Live on AWS EKS)
 Full-stack streaming interface featuring real-time playback, audio uploads, search, playlist curation, and role-based admin controls running behind an AWS Application Load Balancer.
@@ -24,14 +24,28 @@ Full-stack streaming interface featuring real-time playback, audio uploads, sear
 
 ---
 
-### 2. 🐙 ArgoCD GitOps Continuous Delivery Engine
+### 2. 🛠️ Jenkins CI Application Delivery Pipeline
+End-to-end automated Continuous Integration pipeline executing unit tests, SonarQube quality analysis, Trivy vulnerability scanning, multi-stage Docker builds, ECR image push, and GitOps manifest updates.
+
+![Jenkins CI Application Pipeline](docs/images/jenkins-app-pipeline.png)
+
+---
+
+### 3. 🏗️ Jenkins Infrastructure Automation Pipeline
+Automated Infrastructure as Code (IaC) pipeline provisioning multi-AZ VPC, EKS 1.35, AL2023 nodes, RDS MySQL, remote S3 state with native locking, and automated monitoring stack bootstrap.
+
+![Jenkins Infrastructure Pipeline](docs/images/jenkins-infra-pipeline.png)
+
+---
+
+### 4. 🐙 ArgoCD GitOps Continuous Delivery Engine
 ArgoCD continuously reconciles Helm charts from GitHub to the EKS cluster with zero-downtime rolling updates, automated drift detection, and self-healing.
 
 ![ArgoCD GitOps Dashboard](docs/images/argocd-dashboard.png)
 
 ---
 
-### 3. 📊 Prometheus & Grafana Observability Dashboard
+### 5. 📊 Prometheus & Grafana Observability Dashboard
 Custom multi-panel monitoring dashboard tracking the 4 Golden Signals (HTTP Request Rate, P50/P95/P99 Latencies, 5xx Error Rates), JVM Heap Memory, and HikariCP connection pools.
 
 ![Grafana Observability Dashboard](docs/images/grafana-dashboard.png)
