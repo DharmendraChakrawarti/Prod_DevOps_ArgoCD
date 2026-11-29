@@ -18,9 +18,9 @@ echo "🚀 Installing ArgoCD on EKS cluster..."
 echo "📦 Creating argocd namespace..."
 kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
 
-# Step 2: Install ArgoCD (stable release)
-echo "📥 Installing ArgoCD from official manifests..."
-kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
+# Step 2: Install ArgoCD (stable release with Server-Side Apply to avoid 256KB annotation limit)
+echo "📥 Installing ArgoCD from official manifests (using server-side apply)..."
+kubectl apply -n argocd --server-side --force-conflicts -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
 
 # Step 3: Wait for ArgoCD server to be ready
 echo "⏳ Waiting for ArgoCD server to be ready..."

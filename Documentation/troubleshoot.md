@@ -453,3 +453,20 @@ This document catalogs every technical problem, root cause, error message, and r
   git reset --hard origin/main
   git pull origin main
   ```
+
+---
+
+### Issue 25: ArgoCD CRD Annotation Too Long During `kubectl apply`
+
+- **Symptoms / Error Message**:
+  During ArgoCD installation via `kubectl apply -n argocd -f .../install.yaml`, the command fails with:
+  ```text
+  The CustomResourceDefinition "applicationsets.argoproj.io" is invalid: metadata.annotations: Too long: may not be more than 262144 bytes
+  ```
+- **Root Cause**:
+  Standard Client-Side Apply (`kubectl apply`) writes a serialized JSON copy of the applied resource into the `kubectl.kubernetes.io/last-applied-configuration` annotation. The `applicationsets.argoproj.io` CRD in modern ArgoCD exceeds Kubernetes' strict 256KB (262,144 bytes) limit for metadata annotations.
+- **Resolution**:
+  Use Server-Side Apply (SSA) with conflict override, which offloads state-tracking to Kubernetes `managedFields` without creating the 256KB annotation:
+  ```bash
+  kubectl apply -n argocd --server-side --force-conflicts -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
+  ```

@@ -107,9 +107,9 @@ chmod +x gitops/argocd/install.sh
    ```bash
    kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
    ```
-2. Installs the official stable ArgoCD release:
+2. Installs the official stable ArgoCD release with Server-Side Apply:
    ```bash
-   kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
+   kubectl apply -n argocd --server-side --force-conflicts -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
    ```
 3. Waits for `deployment/argocd-server` to become ready:
    ```bash
