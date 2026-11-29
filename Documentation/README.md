@@ -8,6 +8,7 @@ Welcome to the centralized documentation index for the **DC Music Production Dev
 
 | Document | Description |
 |---|---|
+| [interview-pov.md](file:///home/dc/Desktop/Prod_DevOps/Documentation/interview-pov.md) | **DevOps Interview Guide**: Senior/Lead interview questions, answers, architectural decisions, STAR scenario war stories, and system design evolution. |
 | [ARGOCD_SETUP.md](file:///home/dc/Desktop/Prod_DevOps/Documentation/ARGOCD_SETUP.md) | **GitOps Continuous Delivery (CD)**: ArgoCD architecture, separation of CI and CD, automated vs manual sync gates, self-healing, CLI cheatsheet, and rollbacks. |
 | [MONITORING_SETUP.md](file:///home/dc/Desktop/Prod_DevOps/Documentation/MONITORING_SETUP.md) | **Observability Stack**: Prometheus, Grafana, Alertmanager, custom alerts, ServiceMonitor, and the DC Music application dashboard. |
 | [TERRAFORM_SETUP.md](file:///home/dc/Desktop/Prod_DevOps/Documentation/TERRAFORM_SETUP.md) | **Infrastructure as Code**: AWS EKS 1.35, AL2023 nodes, RDS MySQL, VPC, S3 remote state with native locking. |
