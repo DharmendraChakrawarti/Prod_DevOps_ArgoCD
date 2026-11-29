@@ -513,3 +513,35 @@ This document catalogs every technical problem, root cause, error message, and r
      ```bash
      kubectl get pods -n dcmusic --no-headers | grep Terminating | awk '{print $1}' | xargs -r kubectl delete pod -n dcmusic --force --grace-period=0
      ```
+
+---
+
+### Issue 28: Spring Boot Pod Liveness Probe CrashLoop & Rollout Hang (Exit Code 143)
+
+- **Symptoms / Error Message**:
+  1. Backend pod restarts repeatedly with `Restart Count: 3` to `5`, `Ready: False`, and `Last State: Terminated Reason: Error Exit Code: 143`.
+  2. Rollout times out after 300s:
+     ```text
+     Waiting for deployment "dcmusic-dev-backend" rollout to finish: 1 old replicas are pending termination...
+     error: timed out waiting for the condition
+     ```
+  3. Frontend pod gets stuck in `Pending` due to node capacity saturation.
+- **Root Cause**:
+  1. **Liveness Probe Death Spiral**: Spring Boot 3 on Java 17 requires 35–55 seconds to scan JPA repositories, start embedded Tomcat, and initialize HikariCP connection pool under limited CPU (`125m-250m`). The `livenessProbe` was configured to check at 60s and failed 3 times while HikariCP was still connecting. Kubernetes sent SIGTERM (`Exit Code: 143`), killing the container repeatedly before it ever became healthy.
+  2. **Rollout Blocked**: With `maxUnavailable: 0`, Kubernetes cannot terminate the old pod until the new pod reports `Ready: True`. Because the new pod was constantly being killed by the liveness probe, the rollout was permanently blocked.
+  3. **Node Resource Saturation**: Running multiple replicas of Prometheus, Grafana, Alertmanager, ArgoCD, and DC Music on 2× `t3.small` nodes exhausted node allocatable memory and pod IP slots.
+- **Resolution**:
+  1. Added a **Kubernetes `startupProbe`** in `templates/backend-deployment.yaml` and `values.yaml`:
+     ```yaml
+     startupProbe:
+       httpGet:
+         path: /actuator/health
+         port: 8080
+       initialDelaySeconds: 15
+       periodSeconds: 5
+       timeoutSeconds: 3
+       failureThreshold: 24  # Grants up to 120 seconds to boot up safely
+     ```
+     While `startupProbe` runs, Kubernetes pauses liveness and readiness probes, completely preventing premature container termination.
+  2. Raised backend resources in `values.yaml` and `values-dev.yaml` to `requests: 256Mi / 150m` and `limits: 512Mi / 500m` so Java 17 starts in ~20 seconds.
+  3. Reduced `frontend.replicaCount` to `1` in `values.yaml` to free up node compute and pod IP capacity.
