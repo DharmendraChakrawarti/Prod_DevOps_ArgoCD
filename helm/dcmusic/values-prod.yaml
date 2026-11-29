@@ -29,6 +29,9 @@ backend:
     enabled: true
     minAvailable: 2
 
+  secret:
+    enabled: false
+
 frontend:
   replicaCount: 3
 

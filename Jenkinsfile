@@ -338,23 +338,35 @@ pipeline {
 
                         echo "📡 Connecting to RDS Host: ${rdsHost}"
 
-                        // Ensure database secret exists in dcmusic namespace for both release names (dcmusic & dcmusic-dev)
+                        def jdbcUrl = "jdbc:mysql://${rdsHost}:3306/dcmusic_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&createDatabaseIfNotExist=true"
+
+                        // Ensure database secrets exist with ArgoCD ignore/keep annotations
                         sh """
                             kubectl create namespace ${PROJECT_NAME} --dry-run=client -o yaml | kubectl apply -f -
 
                             kubectl create secret generic ${PROJECT_NAME}-backend-secret \\
                                 -n ${PROJECT_NAME} \\
-                                --from-literal=SPRING_DATASOURCE_URL="jdbc:mysql://${rdsHost}:3306/dcmusic_db" \\
+                                --from-literal=SPRING_DATASOURCE_URL="${jdbcUrl}" \\
                                 --from-literal=SPRING_DATASOURCE_USERNAME="admin" \\
                                 --from-literal=SPRING_DATASOURCE_PASSWORD="${DB_PASSWORD}" \\
                                 --dry-run=client -o yaml | kubectl apply -f -
 
                             kubectl create secret generic ${PROJECT_NAME}-dev-backend-secret \\
                                 -n ${PROJECT_NAME} \\
-                                --from-literal=SPRING_DATASOURCE_URL="jdbc:mysql://${rdsHost}:3306/dcmusic_db" \\
+                                --from-literal=SPRING_DATASOURCE_URL="${jdbcUrl}" \\
                                 --from-literal=SPRING_DATASOURCE_USERNAME="admin" \\
                                 --from-literal=SPRING_DATASOURCE_PASSWORD="${DB_PASSWORD}" \\
                                 --dry-run=client -o yaml | kubectl apply -f -
+
+                            kubectl annotate secret ${PROJECT_NAME}-backend-secret -n ${PROJECT_NAME} \\
+                                argocd.argoproj.io/prune=false \\
+                                argocd.argoproj.io/compare-options=IgnoreExtraneous \\
+                                helm.sh/resource-policy=keep --overwrite || true
+
+                            kubectl annotate secret ${PROJECT_NAME}-dev-backend-secret -n ${PROJECT_NAME} \\
+                                argocd.argoproj.io/prune=false \\
+                                argocd.argoproj.io/compare-options=IgnoreExtraneous \\
+                                helm.sh/resource-policy=keep --overwrite || true
                         """
 
                         // Check if ArgoCD is managing dcmusic-dev
@@ -371,6 +383,9 @@ pipeline {
 
                                 # Hard-refresh ArgoCD app to immediately reconcile
                                 kubectl annotate app ${PROJECT_NAME}-dev -n argocd argocd.argoproj.io/refresh=hard --overwrite || true
+
+                                # Reset any CrashLoopBackOff timers on existing backend deployment so pods start immediately
+                                kubectl rollout restart deployment -l app.kubernetes.io/component=backend -n ${PROJECT_NAME} 2>/dev/null || true
                             """
                             echo "✅ ArgoCD sync triggered! ArgoCD is reconciling Helm release in EKS."
                         } else {
@@ -383,7 +398,8 @@ pipeline {
                                     --set backend.image.tag=${env.BUILD_NUMBER} \\
                                     --set frontend.image.repository=${env.ECR_FRONTEND} \\
                                     --set frontend.image.tag=${env.BUILD_NUMBER} \\
-                                    --set backend.secret.SPRING_DATASOURCE_URL="jdbc:mysql://${rdsHost}:3306/dcmusic_db" \\
+                                    --set backend.secret.enabled=true \\
+                                    --set backend.secret.SPRING_DATASOURCE_URL="${jdbcUrl}" \\
                                     --set backend.secret.SPRING_DATASOURCE_USERNAME="admin" \\
                                     --set backend.secret.SPRING_DATASOURCE_PASSWORD="${DB_PASSWORD}" \\
                                     --set frontend.service.type=LoadBalancer \\
@@ -460,9 +476,14 @@ pipeline {
                               accessKeyVariable: 'AWS_ACCESS_KEY_ID',
                               secretKeyVariable: 'AWS_SECRET_ACCESS_KEY']]) {
                 sh """
+                    echo '=== Current Pods ==='
                     kubectl get pods -n ${PROJECT_NAME} -o wide || true
+                    echo '=== Describe Pods ==='
                     kubectl describe pods -n ${PROJECT_NAME} || true
-                    kubectl logs -n ${PROJECT_NAME} -l app.kubernetes.io/component=backend --tail=50 || true
+                    echo '=== Active Backend Logs ==='
+                    kubectl logs -n ${PROJECT_NAME} -l app.kubernetes.io/component=backend --tail=100 || true
+                    echo '=== Previous Crashed Backend Logs ==='
+                    kubectl logs -n ${PROJECT_NAME} -l app.kubernetes.io/component=backend --tail=100 --previous || true
                 """
             }
         }

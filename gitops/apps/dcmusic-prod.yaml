@@ -46,3 +46,17 @@ spec:
         duration: 5s
         factor: 2
         maxDuration: 3m
+
+  ignoreDifferences:
+    - group: ""
+      kind: Secret
+      name: dcmusic-prod-backend-secret
+      jsonPointers:
+        - /data
+        - /stringData
+    - group: ""
+      kind: Secret
+      name: dcmusic-backend-secret
+      jsonPointers:
+        - /data
+        - /stringData

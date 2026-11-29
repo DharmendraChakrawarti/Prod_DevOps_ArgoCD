@@ -43,6 +43,9 @@ backend:
   pdb:
     enabled: false
 
+  secret:
+    enabled: false
+
 frontend:
   replicaCount: 1
 
